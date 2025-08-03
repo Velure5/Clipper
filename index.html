@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Video Clipper</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        console.log('Starting app...');
+        console.log('React available:', typeof React);
+        console.log('ReactDOM available:', typeof ReactDOM);
+        
+        const { useState, useReducer } = React;
+        
+        // Simple icon components
+        const Youtube = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+        );
+        
+        const Film = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+                <line x1="7" y1="2" x2="7" y2="22"/>
+                <line x1="17" y1="2" x2="17" y2="22"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <line x1="2" y1="7" x2="7" y2="7"/>
+                <line x1="2" y1="17" x2="7" y2="17"/>
+                <line x1="17" y1="17" x2="22" y2="17"/>
+                <line x1="17" y1="7" x2="22" y2="7"/>
+            </svg>
+        );
+        
+        const Download = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7,10 12,15 17,10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+        );
+        
+        const Hourglass = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="22 12 18 12 14 6 6 6 2 12 6 18 14 18 18 12"/>
+            </svg>
+        );
+        
+        const CheckCircle = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22,4 12,14.01 9,11.01"/>
+            </svg>
+        );
+        
+        const XCircle = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" y1="9" x2="9" y2="15"/>
+                <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+        );
+
+        const Subtitles = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 12h6"/>
+                <path d="M9 16h6"/>
+                <path d="M9 8h6"/>
+                <path d="M3 6h18v12H3z"/>
+            </svg>
+        );
+
+        const Settings = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+        );
+
+        // Helper function to format time
+        const formatTime = (seconds) => {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        };
+
+        // Helper function to extract YouTube video ID
+        const extractVideoId = (url) => {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        };
+
+        // Use a reducer for state management
+        const appReducer = (state, action) => {
+          switch (action.type) {
+            case 'START_PROCESSING':
+              return { ...state, status: 'processing', error: null, clips: [], url: action.payload.url, clipLength: action.payload.clipLength, includeSubtitles: action.payload.includeSubtitles };
+            case 'PROCESSING_SUCCESS':
+              return { ...state, status: 'complete', clips: action.payload.clips, videoDuration: action.payload.videoDuration, videoTitle: action.payload.videoTitle, sessionId: action.payload.sessionId };
+            case 'PROCESSING_ERROR':
+              return { ...state, status: 'error', error: action.payload.message };
+            case 'RESET':
+              return { ...initialState };
+            default:
+              return state;
+          }
+        };
+
+        const initialState = {
+          url: '',
+          clipLength: 30, // Default clip length (30 seconds)
+          includeSubtitles: false, // Default subtitle setting
+          status: 'idle', // 'idle', 'processing', 'complete', 'error'
+          error: null,
+          clips: [],
+          videoDuration: 0,
+          videoTitle: '',
+          sessionId: '',
+        };
+
+        // Main App component
+        const App = () => {
+          const [state, dispatch] = useReducer(appReducer, initialState);
+          const [localUrl, setLocalUrl] = useState('');
+          const [localClipLength, setLocalClipLength] = useState(30);
+          const [localIncludeSubtitles, setLocalIncludeSubtitles] = useState(false);
+          const [showSubtitleSettings, setShowSubtitleSettings] = useState(false);
+          const [subtitleSettings, setSubtitleSettings] = useState({
+            fontSize: 24,
+            fontColor: '#ffffff',
+            outlineColor: '#000000',
+            outlineWidth: 2,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            position: 'bottom'
+          });
+          
+          // Process video function
+          const handleProcessVideo = async () => {
+            // Basic validation
+            if (!localUrl || (!localUrl.includes('youtube.com/watch') && !localUrl.includes('youtu.be/'))) {
+              dispatch({ type: 'PROCESSING_ERROR', payload: { message: 'Please enter a valid YouTube URL.' } });
+              return;
+            }
+
+            // Extract video ID
+            const videoId = extractVideoId(localUrl);
+            if (!videoId) {
+              dispatch({ type: 'PROCESSING_ERROR', payload: { message: 'Could not extract video ID from URL.' } });
+              return;
+            }
+
+            // Start the processing
+            dispatch({ type: 'START_PROCESSING', payload: { url: localUrl, clipLength: localClipLength, includeSubtitles: localIncludeSubtitles } });
+            
+            try {
+              // Clean up old files first
+              try {
+                await fetch('http://localhost:5001/api/cleanup-all', {
+                  method: 'DELETE'
+                });
+              } catch (cleanupError) {
+                console.log('Cleanup failed (this is normal for first run):', cleanupError);
+              }
+              
+              // Call the backend API
+              const response = await fetch('http://localhost:5001/api/process-video', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                  url: localUrl, 
+                  clipLength: localClipLength,
+                  includeSubtitles: localIncludeSubtitles,
+                  subtitleSettings: subtitleSettings
+                }),
+              });
+              
+              const data = await response.json();
+              
+              if (response.ok) {
+                dispatch({ 
+                  type: 'PROCESSING_SUCCESS', 
+                  payload: { 
+                    clips: data.clips, 
+                    videoDuration: data.videoDuration,
+                    videoTitle: data.videoTitle,
+                    sessionId: data.sessionId
+                  } 
+                });
+              } else {
+                dispatch({ type: 'PROCESSING_ERROR', payload: { message: data.error || 'Server error occurred.' } });
+              }
+            } catch (error) {
+              console.error('Network error:', error);
+              dispatch({ type: 'PROCESSING_ERROR', payload: { message: 'Network error or server failed to respond. Make sure the backend server is running on port 5001.' } });
+            }
+          };
+          
+          const handleReset = () => {
+            // Clean up session files if we have a session ID
+            if (state.sessionId) {
+              fetch(`http://localhost:5001/api/cleanup/${state.sessionId}`, {
+                method: 'DELETE'
+              }).catch(err => console.error('Failed to cleanup:', err));
+            }
+            
+            dispatch({ type: 'RESET' });
+            setLocalUrl('');
+            setLocalClipLength(30);
+            setLocalIncludeSubtitles(false);
+          };
+
+          const handleDownload = (clip) => {
+            if (state.sessionId && clip.filename) {
+              const downloadUrl = `http://localhost:5001/api/download/${state.sessionId}/${clip.filename}`;
+              window.open(downloadUrl, '_blank');
+            }
+          };
+
+          const handleSubtitleSettingChange = (setting, value) => {
+            setSubtitleSettings(prev => ({
+              ...prev,
+              [setting]: value
+            }));
+          };
+
+          return (
+            <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-8 flex items-center justify-center font-sans antialiased">
+              <div className="w-full max-w-2xl bg-gray-800 rounded-2xl shadow-xl p-6 sm:p-10 border border-gray-700">
+                <div className="flex flex-col items-center mb-8 text-center">
+                  <Youtube size={64} className="text-red-500 mb-4" />
+                  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                    YouTube Video Clipper
+                  </h1>
+                  <p className="mt-2 text-gray-400 max-w-md">
+                    Enter a YouTube URL and we'll split the entire video into downloadable MP4 clips with customizable subtitles.
+                  </p>
+                </div>
+
+                {state.status === 'idle' && (
+                  <>
+                    <div className="space-y-6">
+                      <div>
+                        <label htmlFor="youtube-url" className="block text-sm font-medium text-gray-300">
+                          YouTube URL
+                        </label>
+                        <div className="mt-1 flex rounded-md shadow-sm">
+                          <div className="relative flex items-stretch flex-grow focus-within:z-10">
+                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                              <Youtube className="h-5 w-5 text-gray-400" />
+                            </div>
+                            <input
+                              type="url"
+                              name="youtube-url"
+                              id="youtube-url"
+                              className="block w-full rounded-md border-gray-600 bg-gray-700 text-white focus:border-red-500 focus:ring-red-500 pl-10 sm:text-sm transition-colors duration-200"
+                              placeholder="e.g., https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                              value={localUrl}
+                              onChange={(e) => setLocalUrl(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="clip-length" className="block text-sm font-medium text-gray-300">
+                          Clip Length: {localClipLength} seconds ({formatTime(localClipLength)})
+                        </label>
+                        <div className="mt-2">
+                          <input
+                            type="range"
+                            id="clip-length"
+                            name="clip-length"
+                            min="10"
+                            max="120"
+                            step="5"
+                            value={localClipLength}
+                            onChange={(e) => setLocalClipLength(parseInt(e.target.value))}
+                            className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer range-lg accent-red-500"
+                          />
+                          <div className="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>10s</span>
+                            <span>2m</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
+                          Options
+                        </label>
+                        <div className="flex items-center space-x-3">
+                          <div className="flex items-center">
+                            <input
+                              type="checkbox"
+                              id="include-subtitles"
+                              name="include-subtitles"
+                              checked={localIncludeSubtitles}
+                              onChange={(e) => setLocalIncludeSubtitles(e.target.checked)}
+                              className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-600 rounded bg-gray-700"
+                            />
+                            <label htmlFor="include-subtitles" className="ml-2 text-sm text-gray-300 flex items-center">
+                              <Subtitles className="h-4 w-4 mr-1" />
+                              Include subtitles
+                            </label>
+                          </div>
+                          {localIncludeSubtitles && (
+                            <button
+                              onClick={() => setShowSubtitleSettings(!showSubtitleSettings)}
+                              className="inline-flex items-center px-3 py-1 border border-gray-600 rounded-md text-xs font-medium text-gray-300 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 focus:ring-offset-gray-900 transition-colors duration-200"
+                            >
+                              <Settings className="h-3 w-3 mr-1" />
+                              Customize
+                            </button>
+                          )}
+                        </div>
+                        {localIncludeSubtitles && (
+                          <p className="mt-1 text-xs text-gray-400">
+                            Subtitles will be embedded directly into the video clips (if available)
+                          </p>
+                        )}
+                      </div>
+
+                      {showSubtitleSettings && localIncludeSubtitles && (
+                        <div className="bg-gray-700 rounded-lg p-4 space-y-4">
+                          <h3 className="text-sm font-medium text-gray-300">Subtitle Settings</h3>
+                          
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Font Size</label>
+                              <input
+                                type="range"
+                                min="12"
+                                max="48"
+                                value={subtitleSettings.fontSize}
+                                onChange={(e) => handleSubtitleSettingChange('fontSize', parseInt(e.target.value))}
+                                className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg accent-red-500"
+                              />
+                              <div className="text-xs text-gray-400 mt-1">{subtitleSettings.fontSize}px</div>
+                            </div>
+                            
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Outline Width</label>
+                              <input
+                                type="range"
+                                min="0"
+                                max="5"
+                                value={subtitleSettings.outlineWidth}
+                                onChange={(e) => handleSubtitleSettingChange('outlineWidth', parseInt(e.target.value))}
+                                className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg accent-red-500"
+                              />
+                              <div className="text-xs text-gray-400 mt-1">{subtitleSettings.outlineWidth}px</div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Font Color</label>
+                              <input
+                                type="color"
+                                value={subtitleSettings.fontColor}
+                                onChange={(e) => handleSubtitleSettingChange('fontColor', e.target.value)}
+                                className="w-full h-8 rounded border-gray-600 bg-gray-700"
+                              />
+                            </div>
+                            
+                            <div>
+                              <label className="block text-xs text-gray-400 mb-1">Outline Color</label>
+                              <input
+                                type="color"
+                                value={subtitleSettings.outlineColor}
+                                onChange={(e) => handleSubtitleSettingChange('outlineColor', e.target.value)}
+                                className="w-full h-8 rounded border-gray-600 bg-gray-700"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs text-gray-400 mb-1">Position</label>
+                            <select
+                              value={subtitleSettings.position}
+                              onChange={(e) => handleSubtitleSettingChange('position', e.target.value)}
+                              className="w-full rounded border-gray-600 bg-gray-700 text-white text-sm"
+                            >
+                              <option value="bottom">Bottom</option>
+                              <option value="top">Top</option>
+                              <option value="middle">Middle</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={handleProcessVideo}
+                      disabled={!localUrl || state.status === 'processing'}
+                      className="mt-8 w-full inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 focus:ring-offset-gray-900 transition-all duration-200"
+                    >
+                      <Film className="h-5 w-5 mr-3" />
+                      Process Video
+                    </button>
+                  </>
+                )}
+
+                {state.status === 'processing' && (
+                  <div className="flex flex-col items-center justify-center p-8 text-center">
+                    <Hourglass className="animate-spin text-red-500 mb-4" size={48} />
+                    <h2 className="text-xl font-bold">Processing your video...</h2>
+                    <p className="mt-2 text-gray-400">
+                      This may take a few moments. We are downloading the video and splitting it into {localClipLength}-second MP4 clips.
+                      {localIncludeSubtitles && " Subtitles are being embedded."}
+                    </p>
+                  </div>
+                )}
+
+                {state.status === 'complete' && (
+                  <div className="flex flex-col items-center text-center">
+                    <CheckCircle className="text-green-500 mb-4" size={48} />
+                    <h2 className="text-2xl font-bold text-white">Processing Complete!</h2>
+                    {state.videoTitle && (
+                      <p className="mt-1 text-gray-300 font-medium">{state.videoTitle}</p>
+                    )}
+                    <p className="mt-2 text-gray-400">
+                      Video split into {state.clips.length} clips ({formatTime(state.videoDuration)} total duration)
+                      {state.includeSubtitles && " with embedded subtitles"}
+                    </p>
+                    <div className="mt-6 w-full space-y-4">
+                      {state.clips.map(clip => (
+                        <div key={clip.id} className="flex items-center justify-between p-4 bg-gray-700 rounded-md">
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-gray-200">{clip.name}</span>
+                            <span className="text-xs text-gray-400">Duration: {formatTime(clip.duration)}</span>
+                            {clip.hasSubtitles && (
+                              <span className="text-xs text-green-400">✓ With subtitles</span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => handleDownload(clip)}
+                            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 focus:ring-offset-gray-900 transition-colors duration-200"
+                          >
+                            <Download className="h-4 w-4 mr-2" />
+                            Download MP4
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      onClick={handleReset}
+                      className="mt-8 w-full inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-md shadow-sm text-base font-medium text-red-600 bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 focus:ring-offset-gray-900 transition-all duration-200"
+                    >
+                      Clip another video
+                    </button>
+                  </div>
+                )}
+                
+                {state.status === 'error' && (
+                  <div className="flex flex-col items-center text-center p-8">
+                    <XCircle className="text-red-500 mb-4" size={48} />
+                    <h2 className="text-2xl font-bold text-white">An error occurred</h2>
+                    <p className="mt-2 text-gray-400">{state.error}</p>
+                    <button
+                      onClick={handleReset}
+                      className="mt-8 w-full inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-md shadow-sm text-base font-medium text-red-600 bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 focus:ring-offset-gray-900 transition-all duration-200"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        // Render the app
+        const { createRoot } = ReactDOM;
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+        
+        console.log('App rendered successfully!');
+    </script>
+</body>
+</html> 
